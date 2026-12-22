@@ -1,179 +1,193 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Store } from "../lib/types";
-import { ProductCard } from "./product";
-import { Reveal, Marquee, SectionHead } from "./ui";
+import { money } from "../lib/format";
 import { Newsletter } from "./forms";
-import { stars } from "../lib/format";
+import { FilmInit } from "./film";
 
-function Hero({ store }: { store: Store }) {
-  const h = store.hero; const v = store.theme.hero;
-  const ctas = (
-    <div className="hero-ctas">
-      <Link className="btn accent" href={h.ctaHref}>{h.cta} →</Link>
-      <Link className="btn ghost" href={`/${store.slug}/about`}>Our story</Link>
-    </div>
-  );
-  if (v === "split") return (
-    <section className="hero hero-split">
-      <div className="hero-copy">
-        <p className="eyebrow">{h.eyebrow}</p><h1 className="display">{h.title}</h1><p>{h.sub}</p>{ctas}
-      </div>
-      <div className="hero-img"><Image src={h.image} alt={`${store.brand} — ${store.industry}`} fill sizes="50vw" priority /></div>
-    </section>
-  );
-  if (v === "fullbleed") return (
-    <section className="hero hero-full">
-      <div className="bgimg"><Image src={h.image} alt={`${store.brand} — ${store.industry}`} fill sizes="100vw" priority /></div>
-      <div className="wrap hero-copy" style={{ paddingLeft: 0 }}>
-        <p className="eyebrow" style={{ color: "#fff" }}>{h.eyebrow}</p><h1 className="display">{h.title}</h1><p>{h.sub}</p>{ctas}
-      </div>
-    </section>
-  );
-  if (v === "centered") return (
-    <section className="hero hero-centered wrap">
-      <p className="eyebrow">{h.eyebrow}</p><h1 className="display">{h.title}</h1><p>{h.sub}</p>{ctas}
-      <div className="hero-img"><Image src={h.image} alt={`${store.brand} — ${store.industry}`} fill sizes="90vw" priority /></div>
-    </section>
-  );
-  if (v === "asymmetric") return (
-    <section className="hero wrap"><div className="hero-asym">
-      <div>
-        <p className="eyebrow">{h.eyebrow}</p>
-        <h1 className="display" style={{ margin: "1rem 0 1.3rem" }}>{h.title}</h1>
-        <p className="muted" style={{ fontSize: "1.12rem", lineHeight: 1.7, maxWidth: "32rem", marginBottom: "2rem" }}>{h.sub}</p>{ctas}
-      </div>
-      <div className="imgs">
-        <div className="a"><Image src={h.image} alt={`${store.brand} — ${store.industry}`} fill sizes="45vw" priority /></div>
-        {h.image2 && <div className="b"><Image src={h.image2} alt={`${store.brand} detail`} fill sizes="25vw" /></div>}
-      </div>
-    </div></section>
-  );
-  if (v === "cinematic") return (
-    <section className="hero hero-cine">
-      <div className="bgimg"><Image src={h.image} alt="" fill sizes="100vw" priority /></div>
-      <div className="inner wrap">
-        <p className="eyebrow">{h.eyebrow}</p><h1 className="display">{h.title}</h1><p>{h.sub}</p>{ctas}
-      </div>
-    </section>
-  );
-  // poster
-  const words = h.title.split(" ");
-  return (
-    <section className="hero hero-poster wrap">
-      <p className="eyebrow">{h.eyebrow}</p>
-      <h1 className="display">{words.slice(0, -1).join(" ")} <em>{words[words.length - 1]}</em></h1>
-      <div className="row">
-        <div><p className="muted" style={{ fontSize: "1.15rem", lineHeight: 1.7, marginBottom: "2rem" }}>{h.sub}</p>{ctas}</div>
-        <div className="hero-img"><Image src={h.image} alt={`${store.brand} — ${store.industry}`} fill sizes="60vw" priority /></div>
-      </div>
-    </section>
-  );
-}
+/* KINETIC — subtraction first, energy second. Poster type over
+   full-bleed product imagery, one CTA per scene, specs as substance. */
+
+const words = (text: string) =>
+  text.split(" ").map((w, i) => (
+    <span key={i} className="k-word">{w} </span>
+  ));
 
 export function StoreHome({ store }: { store: Store }) {
   const b = `/${store.slug}`;
-  const best = [...store.products].sort((a, c) => c.reviews - a.reviews).slice(0, 4);
-  const featured = store.products.filter(p => !best.includes(p)).slice(0, 4);
-  const sections: Record<string, React.ReactNode> = {};
-  sections.collections = (
-
-      <section className="section wrap">
-        <SectionHead eyebrow="Collections" title="Shop by collection" href={`${b}/shop`} linkText="Shop all" />
-        <div className="grid-3">
-          {store.collections.map((c, i) => (
-            <Reveal key={c.slug} delay={i * 90}>
-              <Link className="tile" href={`${b}/collections/${c.slug}`}>
-                <Image src={c.image} alt={c.name} fill sizes="(max-width:720px) 92vw, 33vw" />
-                <div className="tile-copy"><h3>{c.name}</h3><p>{c.tagline}</p><p style={{ marginTop: ".7rem", fontWeight: 700 }}>Explore →</p></div>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-  );
-  sections.bestsellers = (
-      <section className="section wrap" style={{ paddingTop: 0 }}>
-        <SectionHead eyebrow="Bestsellers" title="Most loved right now" href={`${b}/shop`} />
-        <div className="grid-products">{best.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={i * 70} />)}</div>
-      </section>
-  );
-  sections.story = (
-      <section className="section wrap" style={{ paddingTop: 0 }}>
-        <div className="story">
-          <Reveal><div className="img"><Image src={store.story.image} alt={`The ${store.brand} story`} fill sizes="(max-width:900px) 92vw, 45vw" /></div></Reveal>
-          <Reveal delay={120}><div>
-            <p className="eyebrow">{store.story.eyebrow}</p>
-            <h2 className="display">{store.story.title}</h2>
-            {store.story.body.slice(0, 2).map((p, i) => <p key={i}>{p}</p>)}
-            <p style={{ marginTop: "1.4rem" }}><Link className="btn ghost" href={`${b}/about`}>Read our story</Link></p>
-            <div className="stats">{store.story.stats.map(s => <div key={s.label}><b>{s.value}</b><span>{s.label}</span></div>)}</div>
-          </div></Reveal>
-        </div>
-      </section>
-  );
-  sections.values = (
-      <section className="section values"><div className="wrap">
-        <SectionHead eyebrow="Why us" title={`The ${store.brand} difference`} />
-        <div className="grid-3">
-          {store.values.slice(0, 3).map((v, i) => (
-            <Reveal key={v.title} delay={i * 90}><div className="value">
-              <p className="num">0{i + 1}</p><h3>{v.title}</h3><p>{v.body}</p>
-            </div></Reveal>
-          ))}
-        </div>
-      </div></section>
-  );
-  sections.edit = (
-      <section className="section wrap">
-        <SectionHead eyebrow="The edit" title="New & noteworthy" href={`${b}/shop`} />
-        <div className="grid-products">{featured.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={i * 70} />)}</div>
-      </section>
-  );
-  sections.reviews = (
-      <section className="section wrap" style={{ paddingTop: 0 }}>
-        <SectionHead eyebrow="Reviews" title="Loved by customers" />
-        <div className="grid-3">
-          {store.testimonials.map((t, i) => (
-            <Reveal key={t.name} delay={i * 90}><figure className="testi">
-              <p className="rating">{stars(5)}</p><p>“{t.quote}”</p>
-              <figcaption className="who"><b>{t.name}</b> · {t.role}</figcaption>
-            </figure></Reveal>
-          ))}
-        </div>
-      </section>
-  );
-  sections.journal = (
-      <section className="section wrap" style={{ paddingTop: 0 }}>
-        <SectionHead eyebrow="Journal" title="Stories & guides" href={`${b}/journal`} linkText="All stories" />
-        <div className="grid-3">
-          {store.articles.map((a, i) => (
-            <Reveal key={a.slug} delay={i * 90}><article className="article-card">
-              <Link href={`${b}/journal/${a.slug}`}><div className="card-img">
-                <Image src={a.image} alt={a.title} fill sizes="(max-width:720px) 92vw, 33vw" /></div></Link>
-              <p className="meta" style={{ marginTop: "1.1rem" }}>{a.date} · {a.readMins} min read</p>
-              <h3><Link href={`${b}/journal/${a.slug}`}>{a.title}</Link></h3>
-              <p>{a.excerpt}</p>
-              <p style={{ marginTop: ".9rem" }}><Link className="link-arrow" href={`${b}/journal/${a.slug}`}>Read story →</Link></p>
-            </article></Reveal>
-          ))}
-        </div>
-      </section>
-  );
-  const order: Record<string, string[]> = {
-    quiet: ["collections", "story", "bestsellers", "values", "journal", "edit", "reviews"],
-    calm: ["collections", "bestsellers", "story", "values", "edit", "reviews", "journal"],
-    glam: ["bestsellers", "collections", "edit", "story", "reviews", "values", "journal"],
-    bold: ["bestsellers", "values", "collections", "edit", "reviews", "story", "journal"],
-    playful: ["bestsellers", "collections", "reviews", "story", "edit", "values", "journal"],
+  const picks = ["velocity-pro", "tempo-flux", "daily-mile", "baseline-low"];
+  const notes: Record<string, string> = {
+    "velocity-pro": "Carbon plate · 38mm stack · 8mm drop · 218g",
+    "tempo-flux": "Nylon plate · 36mm stack · 8mm drop · 252g",
+    "daily-mile": "No plate, no gimmicks · 500-mile rating · 278g",
+    "baseline-low": "Low 24mm stack · lateral outrigger · court feel",
   };
-  const seq = order[store.theme.motion || "calm"] || order.calm;
+  const best = picks.map(slug => store.products.find(p => p.slug === slug)!).filter(Boolean);
+  const from = (col: string) => Math.min(...store.products.filter(p => p.collection === col).map(p => p.price));
   return (
-    <>
-      <Hero store={store} />
-      {store.theme.hero !== "cinematic" && <Marquee items={store.theme.marquee} />}
-      {seq.map(k => <div key={k}>{sections[k]}</div>)}
-      <Newsletter store={store} />
-    </>
+    <div className="k-film">
+      <FilmInit />
+
+      {/* SCENE 1 — hero */}
+      <section className="k-hero">
+        <div className="k-hero-media">
+          <Image className="k-hero-img" src="/img/hero.webp" alt="Volt KINETIC Velocity Pro racer mid-air against a dark studio" fill priority sizes="100vw" />
+          <div className="k-hero-scrim" aria-hidden="true" />
+        </div>
+        <div className="k-hero-copy">
+          <p className="k-eyebrow k-hero-fade">Velocity Series — Spring Drop</p>
+          <h1 className="k-h1">
+            <span className="k-line"><span>Move like</span></span>
+            <span className="k-line"><span>you <em>mean it.</em></span></span>
+          </h1>
+          <p className="k-hero-sub k-hero-fade">Carbon plate. Nitrogen foam. 218 grams.<br />Wear-tested 300 miles by runners like you.</p>
+          <p className="k-hero-cta k-hero-fade">
+            <Link href={`${b}/products/velocity-pro`}>Velocity Pro — {money(240)}</Link>
+          </p>
+        </div>
+        <div className="k-scrollcue k-hero-fade" aria-hidden="true"><span>Scroll</span><i /></div>
+      </section>
+
+      {/* SCENE 2 — manifesto + numbers */}
+      <section className="k-manifesto">
+        <p className="k-manifesto-text">
+          {words("Race shoes were built for elites and priced for elites. We put the expensive materials where your feet actually load them — and skip the decorative plastic.")}
+        </p>
+        <div className="k-numbers" data-k-reveal>
+          <div><strong>86%</strong><span>Energy return from nitrogen FluxFoam</span></div>
+          <div><strong>218g</strong><span>Velocity Pro, US 10 — plate included</span></div>
+          <div><strong>300mi</strong><span>Wear-testing before any model launches</span></div>
+          <div><strong>45 days</strong><span>Run in them. Return them worn if wrong</span></div>
+        </div>
+      </section>
+
+      {/* SCENE 3 — collection chapters */}
+      <section aria-label="Collections">
+        <Link className="k-chapter" href={`${b}/collections/runners`}>
+          <span className="k-chapter-media">
+            <Image className="k-chapter-img" src="/img/runners.webp" alt="Ember KINETIC tempo shoe leaving a wet track at night" fill sizes="100vw" />
+          </span>
+          <span className="k-chapter-copy">
+            <span className="k-chapter-kicker">Collection</span>
+            <span className="k-chapter-title">Runners</span>
+            <span className="k-chapter-note">Daily trainers to carbon racers · from {money(from("runners"))}</span>
+            <span className="k-chapter-go">Shop runners →</span>
+          </span>
+        </Link>
+        <Link className="k-chapter right" href={`${b}/collections/court`}>
+          <span className="k-chapter-media">
+            <Image className="k-chapter-img" src="/img/court.webp" alt="Black and volt KINETIC court shoe in a hard lateral stop" fill sizes="100vw" />
+          </span>
+          <span className="k-chapter-copy right">
+            <span className="k-chapter-kicker">Collection</span>
+            <span className="k-chapter-title">Court</span>
+            <span className="k-chapter-note">Grip for violent changes of direction · from {money(from("court"))}</span>
+            <span className="k-chapter-go">Shop court →</span>
+          </span>
+        </Link>
+        <Link className="k-chapter" href={`${b}/collections/trail`}>
+          <span className="k-chapter-media">
+            <Image className="k-chapter-img" src="/img/trail.webp" alt="KINETIC trail shoe gripping wet granite above a misty forest" fill sizes="100vw" />
+          </span>
+          <span className="k-chapter-copy">
+            <span className="k-chapter-kicker">Collection</span>
+            <span className="k-chapter-title">Trail</span>
+            <span className="k-chapter-note">5mm lugs, sticky wet-rock rubber · from {money(from("trail"))}</span>
+            <span className="k-chapter-go">Shop trail →</span>
+          </span>
+        </Link>
+        <nav className="k-index" aria-label="All collections" data-k-reveal>
+          {store.collections.map((c) => (
+            <Link key={c.slug} href={`${b}/collections/${c.slug}`}>{c.name}</Link>
+          ))}
+          <Link href={`${b}/shop`}>Everything</Link>
+        </nav>
+      </section>
+
+      {/* SCENE 4 — pieces */}
+      <section className="k-pieces">
+        <div data-k-reveal>
+          <p className="k-eyebrow volt">Most loved</p>
+          <h2 className="k-h2">Fast is<br />a spec sheet.</h2>
+        </div>
+        <div className="k-pieces-grid">
+          {best.map((p, i) => (
+            <Link key={p.slug} className={`k-piece ${i % 2 ? "offset" : ""}`} href={`${b}/products/${p.slug}`} data-k-reveal>
+              <span className="k-piece-media">
+                <Image className="k-piece-img" src={p.images[0]} alt={p.name} fill sizes="(max-width:720px) 88vw, 42vw" />
+              </span>
+              <span className="k-piece-meta"><span>{p.name}</span><span>{money(p.price)}</span></span>
+              <span className="k-piece-note">{notes[p.slug]}</span>
+            </Link>
+          ))}
+        </div>
+        <p className="k-pieces-more" data-k-reveal>
+          <Link href={`${b}/shop`}>Shop everything</Link>
+        </p>
+      </section>
+
+      {/* SCENE 5 — tech + fit */}
+      <section className="k-tech">
+        <p className="k-eyebrow volt" data-k-reveal>Inside the shoe</p>
+        <h2 className="k-h2" data-k-reveal>Foam first.<br /><em>Plate second.</em></h2>
+        <div className="k-tech-grid">
+          <div data-k-reveal><h3>Nitrogen FluxFoam</h3><p>Gas-infused midsole foam returning 86% of every footstrike — and still lively past 300 miles, when ordinary EVA has gone flat and harsh.</p></div>
+          <div data-k-reveal><h3>Carbon, where it counts</h3><p>A full-length plate stiffens the foam, rocks you forward at toe-off and spares calves late in the race. Racers get carbon; daily trainers deliberately don&apos;t.</p></div>
+          <div data-k-reveal><h3>Honest geometry</h3><p>Stack, drop and weight printed on every product page — 38mm, 8mm, 218g on the Velocity Pro. No mystery numbers, no cost-per-mile games.</p></div>
+        </div>
+        <div className="k-fit" data-k-reveal>
+          <div>
+            <h3>Fit, without the guesswork</h3>
+            <p>Runners fit true to size with a thumb of toe room for long-run swell. Court shoes run snug for lockdown — between sizes, go half up. Free size exchanges ship within 48 hours, and the 45-day trial covers the rest.</p>
+          </div>
+          <blockquote className="k-quote">
+            <p>“Took four minutes off my marathon PB in the Velocity Pro, and my calves still spoke to me the next morning. That has never happened.”</p>
+            <footer>Priya Nair · Marathoner, 3:11 PB</footer>
+          </blockquote>
+        </div>
+      </section>
+
+      {/* SCENE 6 — the lab */}
+      <section className="k-chapter k-lab">
+        <span className="k-chapter-media">
+          <Image className="k-chapter-img" src="/img/lab.webp" alt="Engineer flex-testing a volt KINETIC shoe in a dark lab" fill sizes="100vw" />
+        </span>
+        <span className="k-chapter-copy">
+          <span className="k-chapter-kicker">The lab</span>
+          <span className="k-chapter-title small">Cut open.<br />Timed. Rebuilt.</span>
+          <Link className="k-lab-link" href={`${b}/about`}>Our story</Link>
+        </span>
+      </section>
+
+      {/* SCENE 7 — process */}
+      <section className="k-process">
+        <p className="k-eyebrow volt" data-k-reveal>The process</p>
+        <h2 className="k-h2" data-k-reveal>Tested by<br />mortals.</h2>
+        <ol className="k-steps">
+          <li data-k-reveal><span>01</span><div><h3>Cut open</h3><p>We started by slicing worn-out racers in a garage to find where foam actually dies first. That map still decides where materials go.</p></div></li>
+          <li data-k-reveal><span>02</span><div><h3>300 miles</h3><p>Every model is wear-tested by 2,000+ club runners, pickup players and trail crews — feet that work like yours, not like a podium.</p></div></li>
+          <li data-k-reveal><span>03</span><div><h3>Flex &amp; fail</h3><p>Plates, shanks and outsoles are cycled to failure in the lab, then reinforced at the zones that broke — not decorated where they didn&apos;t.</p></div></li>
+          <li data-k-reveal><span>04</span><div><h3>Your trial</h3><p>45 days, worn, full refund if they&apos;re wrong. Returned pairs are cleaned and donated to community sports programmes.</p></div></li>
+        </ol>
+        <div className="k-care" data-k-reveal>
+          <div><h3>How long should they last?</h3><p>Daily trainers rated to 500 miles, racers 200–250 at peak. We publish the rating per model — cost-per-mile is the only price that matters.</p><Link href={`${b}/journal/how-long-should-shoes-last`}>Read the guide →</Link></div>
+          <div><h3>From the journal</h3><p>Carbon plates explained without the hype — what they do, who they help, and why your daily trainer probably shouldn&apos;t have one.</p><Link href={`${b}/journal/carbon-plates-explained`}>Carbon, explained →</Link></div>
+        </div>
+      </section>
+
+      {/* CLOSING */}
+      <section className="k-closing">
+        <h2 className="k-closing-h">
+          <span className="k-closing-line"><span>Your</span></span>
+          <span className="k-closing-line"><span><em>move.</em></span></span>
+        </h2>
+        <p className="k-closing-cta" data-k-reveal>
+          <Link href={`${b}/shop`}>Shop the collection</Link>
+        </p>
+        <div className="k-newsletter" data-k-reveal>
+          <Newsletter store={store} />
+        </div>
+      </section>
+    </div>
   );
 }

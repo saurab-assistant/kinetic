@@ -19,7 +19,16 @@ const I = {
 export function Header({ store }: { store: Store }) {
   const { count, setDrawerOpen, wishlist } = useCart();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const isHome = pathname === `/${store.slug}`;
+  useEffect(() => {
+    if (!isHome) return;
+    const onScroll = () => setScrolled(window.scrollY > window.innerHeight * 0.72);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isHome]);
   const b = `/${store.slug}`;
   const links = [
     ["Shop", `${b}/shop`],
@@ -33,14 +42,14 @@ export function Header({ store }: { store: Store }) {
   );
   return (
     <>
-      <div className="announce">{store.announcement}</div>
-      <header className={`header ${store.theme.header}`}>
+      {!isHome && <div className="announce">{store.announcement}</div>}
+      <header className={`header ${store.theme.header} ${isHome ? `overlay ${scrolled ? "solid" : ""}` : ""}`}>
         <div className="wrap header-in">
           <button className="icon-btn burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? I.close : I.menu}</button>
-          {nav(links.slice(0, 5), "Primary")}
+          {nav(isHome ? links.slice(0, 1) : links.slice(0, 5), "Primary")}
           <Link className="logo" href={b}>{store.brand}</Link>
           <div className="header-icons">
-            {nav(links.slice(5), "Secondary")}
+            {nav(isHome ? [["About", `${b}/about`]] as [string,string][] : links.slice(5), "Secondary")}
             <Link className="icon-btn" href={`${b}/search`} aria-label="Search">{I.search}</Link>
             <Link className="icon-btn" href={`${b}/wishlist`} aria-label={`Wishlist, ${wishlist.length} items`}>{I.heart}{wishlist.length > 0 && <span className="cart-count" key={wishlist.length}>{wishlist.length}</span>}</Link>
             <button className="icon-btn" onClick={() => setDrawerOpen(true)} aria-label={`Open cart, ${count} items`}>{I.bag}{count > 0 && <span className="cart-count pop" key={count}>{count}</span>}</button>
