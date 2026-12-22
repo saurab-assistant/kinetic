@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Anton, Archivo } from "next/font/google";
+import { Oswald, Archivo } from "next/font/google";
 import "./globals.css";
 
-const anton = Anton({ subsets: ["latin"], weight: ["400"], variable: "--f-anton", display: "swap" });
+const anton = Oswald({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--f-anton", display: "swap" });
 const archivo = Archivo({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--f-archivo", display: "swap" });
 
 const vars = [anton, archivo].map(f => f.variable).join(" ");
