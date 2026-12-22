@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import type { Store } from "../lib/types";
 import { useCart } from "../lib/cart";
 import { money } from "../lib/format";
-import { BackToTop } from "./ui";
 
 const I = {
   search: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>,
@@ -19,48 +18,43 @@ const I = {
 export function Header({ store }: { store: Store }) {
   const { count, setDrawerOpen, wishlist } = useCart();
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
-  const isHome = pathname === `/${store.slug}`;
-  useEffect(() => {
-    if (!isHome) return;
-    const onScroll = () => setScrolled(window.scrollY > window.innerHeight * 0.72);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [isHome]);
   const b = `/${store.slug}`;
   const links = [
-    ["Shop", `${b}/shop`],
+    ["Start List", b], ["Shop", `${b}/shop`],
     ...store.collections.map(c => [c.name, `${b}/collections/${c.slug}`] as [string, string]),
-    ["About", `${b}/about`], ["Journal", `${b}/journal`], ["Contact", `${b}/contact`],
+    ["Journal", `${b}/journal`], ["About", `${b}/about`],
   ] as [string, string][];
-  const nav = (items: [string, string][], label: string) => (
-    <nav className="nav" aria-label={label}>
-      {items.map(([t, h]) => <Link key={h} className={`navlink ${pathname === h ? "active" : ""}`} aria-current={pathname === h ? "page" : undefined} href={h}>{t}</Link>)}
-    </nav>
-  );
   return (
     <>
-      {!isHome && <div className="announce">{store.announcement}</div>}
-      <header className={`header ${store.theme.header} ${isHome ? `overlay ${scrolled ? "solid" : ""}` : ""}`}>
-        <div className="wrap header-in">
-          <button className="icon-btn burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? I.close : I.menu}</button>
-          {nav(isHome ? links.slice(0, 1) : links.slice(0, 5), "Primary")}
-          <Link className="logo" href={b}>{store.brand}</Link>
-          <div className="header-icons">
-            {nav(isHome ? [["About", `${b}/about`]] as [string,string][] : links.slice(5), "Secondary")}
-            <Link className="icon-btn" href={`${b}/search`} aria-label="Search">{I.search}</Link>
-            <Link className="icon-btn" href={`${b}/wishlist`} aria-label={`Wishlist, ${wishlist.length} items`}>{I.heart}{wishlist.length > 0 && <span className="cart-count" key={wishlist.length}>{wishlist.length}</span>}</Link>
-            <button className="icon-btn" onClick={() => setDrawerOpen(true)} aria-label={`Open cart, ${count} items`}>{I.bag}{count > 0 && <span className="cart-count pop" key={count}>{count}</span>}</button>
+      <div className="sl-ticker" aria-label="Store notices"><div className="sl-ticker-track">
+        {[0,1].map(k => <span key={k}>DROPS EVERY FRIDAY 09:00 <i>●</i> 45-DAY RUN-THEM TRIAL <i>●</i> FREE SHIPPING OVER $180 <i>●</i> MOVE15 — 15% OFF FIRST PAIR <i>●</i>&nbsp;</span>)}
+      </div></div>
+      <header className="sl-header">
+        <div className="wrap-wide sl-header-in">
+          <Link className="sl-logo" href={b}><span className="sl-logo-mark" aria-hidden="true" />KINETIC<em>RUN / TRAIN / COMPETE</em></Link>
+          <nav className="sl-nav" aria-label="Primary">
+            {links.map(([t, h]) => <Link key={h+t} className={pathname === h ? "active" : ""} aria-current={pathname === h ? "page" : undefined} href={h}>{t}</Link>)}
+          </nav>
+          <div className="sl-header-actions">
+            <Link href={`${b}/search`} aria-label="Search">SEARCH</Link>
+            <Link href={`${b}/wishlist`} aria-label={`Wishlist, ${wishlist.length} items`}>SAVED [{wishlist.length}]</Link>
+            <button onClick={() => setDrawerOpen(true)} aria-label={`Open cart, ${count} items`}>CART [{count}]</button>
+            <button className="sl-burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "✕" : "MENU"}</button>
           </div>
         </div>
-        <div className={`wrap mobile-nav ${open ? "open" : ""}`}>
-          {links.map(([t, h]) => <Link key={h} className="navlink" href={h} onClick={() => setOpen(false)}>{t}</Link>)}
-          <Link className="navlink" href={`${b}/faq`} onClick={() => setOpen(false)}>FAQ</Link>
-          <Link className="navlink" href="/" onClick={() => setOpen(false)}>← All 10 stores</Link>
-        </div>
+        {open && <nav className="sl-mobile-nav wrap-wide" aria-label="Mobile">
+          {[...links, ["Contact", `${b}/contact`], ["FAQ", `${b}/faq`], ["Search", `${b}/search`], ["Wishlist", `${b}/wishlist`]].map(([t, h]) =>
+            <Link key={h+t} href={h} onClick={() => setOpen(false)}>{t}</Link>)}
+        </nav>}
       </header>
+      <nav className="sl-tabs" aria-label="Quick navigation">
+        <Link className={pathname === b ? "on" : ""} href={b}>START LIST</Link>
+        <Link className={pathname === `${b}/shop` ? "on" : ""} href={`${b}/shop`}>SHOP</Link>
+        <Link className={pathname === `${b}/search` ? "on" : ""} href={`${b}/search`}>SEARCH</Link>
+        <Link className={pathname === `${b}/wishlist` ? "on" : ""} href={`${b}/wishlist`}>SAVED</Link>
+        <button onClick={() => setDrawerOpen(true)}>CART [{count}]</button>
+      </nav>
     </>
   );
 }
@@ -183,39 +177,29 @@ export function Toast() {
 export function Footer({ store }: { store: Store }) {
   const b = `/${store.slug}`;
   return (
-    <footer className="footer">
-      <div className="wrap">
-        <div className="footer-grid">
-          <div>
-            <Link className="logo" href={b}>{store.brand}</Link>
-            <p className="brand-blurb">{store.tagline}</p>
-            <p className="brand-blurb">{store.contact.email}<br />{store.contact.phone}</p>
-          </div>
-          <div><h4>Shop</h4><ul>
-            <li><Link href={`${b}/shop`}>All products</Link></li>
+    <footer className="sl-footer">
+      <div className="wrap-wide">
+        <p className="sl-footer-big">NO QUEUE JUMPING.</p>
+        <div className="sl-footer-grid">
+          <div><b>KINETIC</b><p>{store.tagline}</p><p>{store.contact.email}<br />{store.contact.phone}</p></div>
+          <div><h4>THE BOARD</h4><ul>
+            <li><Link href={b}>Start List</Link></li><li><Link href={`${b}/shop`}>All shoes</Link></li>
             {store.collections.map(c => <li key={c.slug}><Link href={`${b}/collections/${c.slug}`}>{c.name}</Link></li>)}
-            <li><Link href={`${b}/search`}>Search</Link></li>
-            <li><Link href={`${b}/wishlist`}>Wishlist</Link></li>
           </ul></div>
-          <div><h4>Company</h4><ul>
-            <li><Link href={`${b}/about`}>About us</Link></li>
-            <li><Link href={`${b}/journal`}>Journal</Link></li>
-            <li><Link href={`${b}/contact`}>Contact</Link></li>
-            <li><Link href="/">← All 10 portfolio stores</Link></li>
+          <div><h4>HELP</h4><ul>
+            <li><Link href={`${b}/faq`}>FAQ + sizing</Link></li><li><Link href={`${b}/cart`}>Cart</Link></li>
+            <li><Link href={`${b}/checkout`}>Checkout</Link></li><li><Link href={`${b}/contact`}>Contact</Link></li>
           </ul></div>
-          <div><h4>Help</h4><ul>
-            <li><Link href={`${b}/faq`}>FAQ</Link></li>
-            <li><Link href={`${b}/cart`}>Your cart</Link></li>
-            <li><Link href={`${b}/checkout`}>Checkout</Link></li>
-            {store.socials.map(s => <li key={s}><a href={`https://www.${s.toLowerCase()}.com/`} target="_blank" rel="noreferrer">{s} ↗</a></li>)}
+          <div><h4>COMPANY</h4><ul>
+            <li><Link href={`${b}/about`}>About</Link></li><li><Link href={`${b}/journal`}>Journal</Link></li>
+            <li><Link href={`${b}/search`}>Search</Link></li><li><Link href={`${b}/wishlist`}>Saved</Link></li>
           </ul></div>
         </div>
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} {store.brand}. Original concept store — portfolio demonstration.</span>
-          <span>Free shipping over {money(store.freeShipOver)}</span>
+        <div className="sl-footer-bottom">
+          <span>© {new Date().getFullYear()} KINETIC — ORIGINAL CONCEPT STORE, PORTFOLIO DEMONSTRATION.</span>
+          <span>ALL DROPS FINAL. 45-DAY TRIAL ON EVERY PAIR.</span>
         </div>
       </div>
-      <BackToTop />
     </footer>
   );
 }

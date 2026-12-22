@@ -7,6 +7,7 @@ import { useCart } from "../lib/cart";
 import { money, stars } from "../lib/format";
 import { variantPrice } from "../lib/pricing";
 import { ProductCard } from "./product";
+import { DROPS, sizeStock } from "./home";
 
 
 export function PdpBuy({ store, product }: { store: Store; product: Product }) {
@@ -14,6 +15,7 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
   const [img, setImg] = useState(0);
   const [qty, setQtyLocal] = useState(1);
   const [sel, setSel] = useState<string[]>(product.variants.map(v => v.options[0]));
+  useEffect(() => { try { const z = localStorage.getItem("kinetic-size") || "US 9"; setSel(prev => prev.map((x, i) => /size/i.test(product.variants[i].name) && product.variants[i].options.includes(z) ? z : x)); } catch {} }, [product]);
   const [added, setAdded] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
@@ -65,19 +67,28 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
         )}
       </div>
       <div className="pdp-info">
+        {DROPS[product.slug] && <div className="sl-pdp-slip">
+          <span>{DROPS[product.slug].code}</span>
+          <span className="live">{DROPS[product.slug].state === "live" ? "● LIVE NOW" : DROPS[product.slug].state === "upcoming" ? "UPCOMING DROP" : "RESTOCKED"}</span>
+          <span>{DROPS[product.slug].spec}</span>
+          <span>RATED {DROPS[product.slug].miles} MI · ${(product.price / DROPS[product.slug].miles).toFixed(2)}/MILE</span>
+        </div>}
         <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / <Link href={`/${store.slug}/shop`}>Shop</Link> / <Link href={`/${store.slug}/collections/${product.collection}`}>{store.collections.find(c => c.slug === product.collection)?.name || product.collection}</Link> / {product.name}</p>
         <h1 className="display">{product.name}</h1>
         <p className="rating">{stars(product.rating)} <span>{product.rating} · <a className="link-arrow" href="#reviews">{product.reviews} reviews</a></span></p>
         <p className="price" style={{ marginTop: ".8rem" }} aria-live="polite">{comparePrice && <s>{money(comparePrice)}</s>}<span key={unitPrice} className="price-tick">{money(unitPrice)}</span>
           {comparePrice && <span style={{ color: "var(--accent)", fontSize: ".95rem", marginLeft: ".6rem" }}>Save {money(comparePrice - unitPrice)}</span>}</p>
         <p className="desc">{product.description}</p>
+        <p className="sl-fit">FIT: TRUE TO SIZE · THUMB OF TOE ROOM · BETWEEN SIZES? GO UP FOR LONG RUNS. FREE SIZE EXCHANGES IN 48H.</p>
         {product.stock === "low" && <p className="stock-low">● Low stock — order soon to avoid disappointment</p>}
         {product.variants.map((v, vi) => (
           <fieldset className="variant-group" key={v.name} style={{ border: "none" }}>
             <legend className="vlabel">{v.name}: <span>{sel[vi]}</span></legend>
             <div className="opts">{v.options.map(o => (
-              <button key={o} className={`opt ${sel[vi] === o ? "on" : ""}`} aria-pressed={sel[vi] === o}
-                onClick={() => setSel(sel.map((x, i) => i === vi ? o : x))}>{o}</button>
+              <button key={o} className={`opt ${sel[vi] === o ? "on" : ""} ${/size/i.test(v.name) && sizeStock(product.slug, o) === 0 ? "out" : ""}`} aria-pressed={sel[vi] === o}
+                onClick={() => { setSel(sel.map((x, i) => i === vi ? o : x)); if (/size/i.test(v.name)) try { localStorage.setItem("kinetic-size", o); } catch {} }}>
+                {o}{/size/i.test(v.name) && <em>{sizeStock(product.slug, o) === 0 ? "GONE" : sizeStock(product.slug, o) <= 2 ? `${sizeStock(product.slug, o)} LEFT` : "IN"}</em>}
+              </button>
             ))}</div>
           </fieldset>
         ))}
@@ -96,7 +107,7 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
         </div>
         <div className="trust">
           <div><b>Free shipping</b>Orders over {money(store.freeShipOver)} · arrives in 3–5 business days</div>
-          <div><b>60-day returns</b>Free, no-questions returns within 60 days</div>
+          <div><b>45-day trial</b>Run in them, return them worn if wrong</div>
           <div><b>Secure checkout</b>Demo checkout, no real charge</div>
         </div>
         <ul className="details-list">{product.details.map(d => <li key={d}>{d}</li>)}</ul>

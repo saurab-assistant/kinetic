@@ -10,7 +10,7 @@ export default async function Page({ params }: { params: Promise<{ store: string
   return (<>
     <div className="wrap page-hero">
       <p className="crumbs"><Link href={`/${store.slug}`}>Home</Link> / Shop</p>
-      <h1 className="display">Shop all {store.industry.toLowerCase()}</h1>
+      <h1 className="display sl-page-title">ALL SHOES. YOUR SIZE FIRST.</h1>
       <p>{store.tagline} {store.products.length} products — filter by type, collection or price. Free shipping over ${store.freeShipOver}.</p>
     </div>
     <div className="wrap" style={{ paddingBottom: "5rem" }}><ShopGrid store={store} products={store.products} /></div>

@@ -8,12 +8,15 @@ import { useCart } from "../lib/cart";
 import { money, stars } from "../lib/format";
 import { variantPrice } from "../lib/pricing";
 import { Reveal } from "./ui";
+import { DROPS, SizeBar, sizeStock, useYourSize } from "./home";
 
 const needsChoice = (p: Product) =>
   p.variants.some(v => v.options.length > 1 && /size|shade|ring|fit|length/i.test(v.name));
 
 export function ProductCard({ store, product, delay = 0 }: { store: Store; product: Product; delay?: number }) {
   const { add, toggleWish, isWished, showToast } = useCart();
+  const { size: yourSize } = useYourSize();
+  const drop = DROPS[product.slug];
   const wished = isWished(product.slug);
   const [added, setAdded] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -83,17 +86,17 @@ export function ProductCard({ store, product, delay = 0 }: { store: Store; produ
           {(
             <button ref={quickBtnRef} className={`quick ${added ? "added" : ""}`} aria-live="polite" aria-haspopup={needsChoice(product) ? "dialog" : undefined}
               onClick={() => needsChoice(product) ? setChoosing(true) : doAdd(defaultVariant)}>
-              {added ? "Added ✓" : needsChoice(product) ? "Choose options" : `Quick add — ${money(product.price)}`}
+              {added ? "IN CART ✓" : needsChoice(product) ? `ADD — PICK SIZE` : `ADD — ${money(product.price)}`}
             </button>
           )}
         </div>
-        <div className="card-body">
-          <div>
-            <p className="cat">{store.collections.find(c => c.slug === product.collection)?.name || product.collection}</p>
-            <h3><Link href={`/${store.slug}/products/${product.slug}`}>{product.name}</Link></h3>
-            <p className="rating" aria-label={`Rated ${product.rating} of 5`}>{stars(product.rating)} <span>({product.reviews})</span></p>
-          </div>
-          <p className="price">{product.compareAt && <s>{money(product.compareAt)}</s>}{money(product.price)}</p>
+        <div className="card-body sl-card-body">
+          <p className="sl-slip-code">{drop?.code} · {store.collections.find(c => c.slug === product.collection)?.name.toUpperCase()}</p>
+          <h3><Link href={`/${store.slug}/products/${product.slug}`}>{product.name}</Link></h3>
+          <p className="sl-card-spec">{drop?.spec}</p>
+          <p className="sl-slip-miles">RATED {drop?.miles} MI · ${drop ? (product.price / drop.miles).toFixed(2) : ""}/MILE · ★ {product.rating} ({product.reviews})</p>
+          <p className="sl-slip-foot"><strong>{product.compareAt && <s>{money(product.compareAt)}</s>}{money(product.price)}</strong>
+          <span className={sizeStock(product.slug, yourSize) === 0 ? "out" : ""}>{sizeStock(product.slug, yourSize) === 0 ? `${yourSize} GONE` : `${yourSize} IN STOCK`}</span></p>
         </div>
       </article>
     </Reveal>
@@ -102,6 +105,7 @@ export function ProductCard({ store, product, delay = 0 }: { store: Store; produ
 
 type Sort = "featured" | "price-asc" | "price-desc" | "rating" | "name";
 export function ShopGrid({ store, products, showCollections = true }: { store: Store; products: Product[]; showCollections?: boolean }) {
+  const { size: yourSize, pick: pickSize } = useYourSize();
   const [facet, setFacet] = useState<string>("All");
   const [collection, setCollection] = useState<string>("All");
   const [sort, setSort] = useState<Sort>("featured");
@@ -125,6 +129,7 @@ export function ShopGrid({ store, products, showCollections = true }: { store: S
   const gridKey = `${facet}|${collection}|${sort}|${maxPrice >= cap ? "all" : maxPrice}`;
   return (
     <div>
+      <SizeBar size={yourSize} pick={pickSize} compact />
       <div className="toolbar">
         <div className="chips" role="group" aria-label="Filter by type">
           {["All", ...store.filters.filter(f => products.some(p => p.tags.includes(f)))].map(f => (
