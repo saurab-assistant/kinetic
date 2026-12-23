@@ -21,6 +21,7 @@ export function ProductCard({ store, product, delay = 0 }: { store: Store; produ
   const [added, setAdded] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [sel, setSel] = useState<string[]>(product.variants.map(v => v.options[0]));
+  useEffect(() => { if (!choosing) return; setSel(prev => prev.map((x, i) => /size/i.test(product.variants[i].name) && product.variants[i].options.includes(yourSize) ? yourSize : x)); }, [choosing, yourSize, product]);
   const cardRef = useRef<HTMLElement>(null);
   const quickBtnRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -73,8 +74,8 @@ export function ProductCard({ store, product, delay = 0 }: { store: Store; produ
                 <div key={v.name} className="qc-group">
                   <span className="qc-label">{v.name}</span>
                   <div className="qc-opts">{v.options.map(o => (
-                    <button key={o} className={`qc-opt ${sel[vi] === o ? "on" : ""}`} aria-pressed={sel[vi] === o}
-                      onClick={() => setSel(sel.map((s, i) => i === vi ? o : s))}>{o}</button>
+                    <button key={o} disabled={/size/i.test(v.name) && sizeStock(product.slug, o) === 0} className={`qc-opt ${sel[vi] === o ? "on" : ""} ${/size/i.test(v.name) && sizeStock(product.slug, o) === 0 ? "out" : ""}`} aria-pressed={sel[vi] === o}
+                      onClick={() => setSel(sel.map((s, i) => i === vi ? o : s))}>{o}{/size/i.test(v.name) && sizeStock(product.slug, o) === 0 ? " · GONE" : ""}</button>
                   ))}</div>
                 </div>
               ))}
@@ -136,7 +137,7 @@ export function ShopGrid({ store, products, showCollections = true }: { store: S
             <button key={f} className={`chip ${facet === f ? "on" : ""}`} aria-pressed={facet === f} onClick={() => setFacet(f)}>{f}</button>
           ))}
         </div>
-        <div style={{ display: "flex", gap: ".8rem", flexWrap: "wrap", alignItems: "center" }}>
+        <div className="toolbar-selects">
           {showCollections && (
             <label className="muted" style={{ fontSize: ".88rem" }}>Collection{" "}
               <select className="select" value={collection} onChange={e => setCollection(e.target.value)} aria-label="Filter by collection">
@@ -152,7 +153,7 @@ export function ShopGrid({ store, products, showCollections = true }: { store: S
         </div>
       </div>
       <div style={{ display: "flex", gap: "1.2rem", alignItems: "center", flexWrap: "wrap", marginBottom: "2rem" }}>
-        <label style={{ fontSize: ".9rem", fontWeight: 600 }}>Max price: {money(maxPrice)}{" "}
+        <label style={{ fontSize: ".9rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: ".6rem", minHeight: 44 }}>Max price: {money(maxPrice)}{" "}
           <input type="range" min={min} max={cap} step={Math.max(1, Math.round((cap - min) / 40))} value={maxPrice}
             onChange={e => setMaxPrice(Number(e.target.value))} aria-label="Maximum price" style={{ verticalAlign: "middle", accentColor: "var(--accent)" }} />
         </label>

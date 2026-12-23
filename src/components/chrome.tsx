@@ -19,6 +19,12 @@ export function Header({ store }: { store: Store }) {
   const { count, setDrawerOpen, wishlist } = useCart();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const b = `/${store.slug}`;
   const links = [
     ["Start List", b], ["Shop", `${b}/shop`],
@@ -108,12 +114,12 @@ export function CartDrawer({ store }: { store: Store }) {
     <>
       <div className={`drawer-overlay ${closing ? "out" : ""}`} onClick={close} />
       <aside ref={drawerRef} className={`drawer ${closing ? "out" : ""}`} role="dialog" aria-modal="true" aria-labelledby="drawer-title">
-        <div className="drawer-head"><h3 id="drawer-title">Your cart {items.length > 0 && `(${items.reduce((a, i) => a + i.qty, 0)})`}</h3>
+        <div className="drawer-head"><h3 id="drawer-title">YOUR CART {items.length > 0 && `(${items.reduce((a, i) => a + i.qty, 0)})`}</h3>
           <button className="icon-btn" data-autofocus aria-label="Close cart" onClick={close}>{I.close}</button></div>
         <div className="drawer-body">
           {items.length === 0 ? (
-            <div className="empty"><h3>Your cart is empty</h3><p>Beautiful things are waiting.</p>
-              <p style={{ marginTop: "1.4rem" }}><Link className="btn" href={`${b}/shop`} onClick={close}>Start shopping</Link></p></div>
+            <div className="empty"><h3>Your cart is empty</h3><p>No pairs on your list yet. The board is live.</p>
+              <p style={{ marginTop: "1.4rem" }}><Link className="btn" href={`${b}/shop`} onClick={close}>See the start list</Link></p></div>
           ) : (<>
             <p style={{ paddingTop: "1.2rem", fontSize: ".92rem" }} aria-live="polite">{toFree > 0 ? <>Add <b>{money(toFree)}</b> more for free shipping</> : <b>Free shipping unlocked ✓</b>}</p>
             <div className={`progress ${toFree <= 0 ? "done" : ""}`} role="progressbar" aria-label="Progress to free shipping" aria-valuemin={0} aria-valuemax={store.freeShipOver} aria-valuenow={Math.min(store.freeShipOver, Math.round(subtotal - discount))}><i style={{ width: `${Math.min(100, (subtotal - discount) / store.freeShipOver * 100)}%` }} /></div>

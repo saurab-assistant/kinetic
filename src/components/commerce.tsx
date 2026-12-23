@@ -7,7 +7,7 @@ import { useCart } from "../lib/cart";
 import { money, stars } from "../lib/format";
 import { variantPrice } from "../lib/pricing";
 import { ProductCard } from "./product";
-import { DROPS, sizeStock } from "./home";
+import { DROPS, sizeStock, useYourSize } from "./home";
 
 
 export function PdpBuy({ store, product }: { store: Store; product: Product }) {
@@ -35,7 +35,10 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
     io.observe(el); return () => io.disconnect();
   }, []);
 
+  const sizeIdx = product.variants.findIndex(v => /size/i.test(v.name));
+  const sizeGone = sizeIdx >= 0 && sizeStock(product.slug, sel[sizeIdx]) === 0;
   const doAdd = () => {
+    if (sizeGone) { if (!wished) toggleWish(product.slug); showToast(`${sel[sizeIdx]} sold out — saved, restock watch on`); return; }
     add({ slug: product.slug, name: product.name, price: unitPrice, image: product.images[0], variant: variantLabel }, qty);
     setAdded(true); setTimeout(() => setAdded(false), 1800);
   };
@@ -98,8 +101,8 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
             <span key={qty} className="qty-num" aria-live="polite">{qty}</span>
             <button aria-label="Increase quantity" onClick={() => setQtyLocal(Math.min(99, qty + 1))}>+</button>
           </div>
-          <button className={`btn accent ${added ? "added" : ""}`} onClick={doAdd} aria-live="polite">
-            {added ? "Added to cart ✓" : `Add to cart — ${money(unitPrice * qty)}`}
+          <button className={`btn ${sizeGone ? "ghost" : "accent"} ${added ? "added" : ""}`} onClick={doAdd} aria-live="polite">
+            {added ? "Added to cart ✓" : sizeGone ? `${sel[sizeIdx]} sold out — restock watch` : `Add to cart — ${money(unitPrice * qty)}`}
           </button>
           <button className="btn ghost wish-btn" aria-pressed={wished} aria-label={wished ? "Remove from wishlist" : "Save to wishlist"} onClick={() => { toggleWish(product.slug); showToast(wished ? "Removed from wishlist" : "Saved to wishlist"); }}>
             <svg key={String(wished)} className="heart" width="20" height="20" viewBox="0 0 24 24" fill={wished ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3 3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2.1.8-1.3 2.2-2.1 3.8-2.1 2.5 0 4.7 1.9 4.7 4.8 0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
@@ -115,7 +118,7 @@ export function PdpBuy({ store, product }: { store: Store; product: Product }) {
       {showBar && <div className="sticky-atc show">
         <div className="sticky-atc-in wrap">
           <div className="sticky-meta"><b>{product.name}</b><span>{money(unitPrice)}</span></div>
-          <button className={`btn accent ${added ? "added" : ""}`} onClick={doAdd}>{added ? "Added ✓" : "Add to cart"}</button>
+          <button className={`btn ${sizeGone ? "ghost" : "accent"} ${added ? "added" : ""}`} onClick={doAdd}>{added ? "Added ✓" : sizeGone ? "Restock watch" : "Add to cart"}</button>
         </div>
       </div>}
     </div>
@@ -258,6 +261,7 @@ export function CheckoutView({ store }: { store: Store }) {
     setTimeout(() => {
       setSnapshot({ items: [...items], total: t.total, discount: t.discount, shipping: t.shipping });
       setOrder(`#${store.slug.slice(0, 3).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`);
+      window.scrollTo({ top: 0 });
       clear(); setApplied(""); setProcessing(false);
     }, 900);
   };
@@ -327,7 +331,7 @@ export function SearchView({ store, initial = "" }: { store: Store; initial?: st
     <div>
       <form className="search-big" onSubmit={e => e.preventDefault()} role="search">
         <label htmlFor="search-q" style={{ position: "absolute", left: "-9999px" }}>Search {store.brand}</label>
-        <input id="search-q" className="input" placeholder={`Search ${store.brand}…`} value={q} onChange={e => setQ(e.target.value)} autoFocus />
+        <input id="search-q" className="input" placeholder={`Search ${store.brand}…`} value={q} onChange={e => setQ(e.target.value)} />
         {q && <button type="button" className="btn ghost" onClick={() => setQ("")}>Clear</button>}
       </form>
       <div className="chips" style={{ margin: "1.4rem 0 2.4rem" }}>
@@ -353,21 +357,27 @@ export function SearchView({ store, initial = "" }: { store: Store; initial?: st
 
 export function WishlistView({ store }: { store: Store }) {
   const { wishlist, add, setDrawerOpen, showToast } = useCart();
+  const { size: yourSize } = useYourSize();
   const products = store.products.filter(p => wishlist.includes(p.slug));
   if (products.length === 0) return (
-    <div className="empty"><h3>Your wishlist is empty</h3><p>Tap the ♡ on any product to save it here for later.</p>
+    <div className="empty"><h3>Nothing saved yet</h3><p>Tap the ♡ on any shoe to keep it on your list.</p>
       <p style={{ marginTop: "1.6rem" }}><Link className="btn" href={`/${store.slug}/shop`}>Discover products</Link></p></div>
   );
   return (<>
     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.6rem" }}>
       <button className="btn accent" onClick={() => {
-        const sized = products.filter(p => p.variants.some(v => v.options.length > 1 && /size|shade|ring|fit|length/i.test(v.name)));
-        const ready = products.filter(p => !sized.includes(p));
-        ready.forEach(p => add({ slug: p.slug, name: p.name, price: variantPrice(p.price, p.variants, p.variants.map(v => v.options[0])), image: p.images[0], variant: p.variants.map(v => `${v.name}: ${v.options[0]}`).join(" · ") }, 1, false));
-        if (sized.length) showToast(`${ready.length} added — ${sized.length} need a size/shade choice on their product page`);
-        if (ready.length) setDrawerOpen(true);
+        const gone: string[] = [];
+        let addedCount = 0;
+        products.forEach(p => {
+          const sel = p.variants.map(v => /size/i.test(v.name) && v.options.includes(yourSize) ? yourSize : v.options[0]);
+          if (sizeStock(p.slug, yourSize) === 0) { gone.push(p.name); return; }
+          add({ slug: p.slug, name: p.name, price: variantPrice(p.price, p.variants, sel), image: p.images[0], variant: p.variants.map((v, i) => `${v.name}: ${sel[i]}`).join(" · ") }, 1, false);
+          addedCount++;
+        });
+        if (gone.length) showToast(`${addedCount} added in ${yourSize} — ${gone.join(", ")} sold out in ${yourSize}`);
+        if (addedCount) setDrawerOpen(true);
       }}>
-        Add all to cart
+        Add all in {yourSize}
       </button>
     </div>
     <div className="grid-products">{products.map((p, i) => <ProductCard key={p.slug} store={store} product={p} delay={(i % 4) * 70} />)}</div>

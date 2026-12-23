@@ -72,6 +72,7 @@ function Row({ store, p, i, size, now }: { store: Store; p: Product; i: number; 
   const { add, toggleWish, isWished, showToast } = useCart();
   const [added, setAdded] = useState(false);
   const [notified, setNotified] = useState(false);
+  const [watching, setWatching] = useState(false);
   const d = DROPS[p.slug];
   const stock = sizeStock(p.slug, size);
   const left = sizesLeft(p.slug);
@@ -89,7 +90,8 @@ function Row({ store, p, i, size, now }: { store: Store; p: Product; i: number; 
       <div className="sl-name">
         <h3><Link href={`/${store.slug}/products/${p.slug}`}>{p.name}</Link></h3>
         <p>{d.ride}</p>
-        <p className="sl-spec">{d.spec} · ${(p.price / d.miles).toFixed(2)}/mile</p>
+        <p className="sl-spec">{d.spec}</p>
+        <p className="sl-spec sl-spec-mile">${(p.price / d.miles).toFixed(2)}/mile · rated {d.miles} mi</p>
       </div>
       <span className="sl-code">{d.code}</span>
       <div className="sl-clock">
@@ -106,11 +108,11 @@ function Row({ store, p, i, size, now }: { store: Store; p: Product; i: number; 
       <span className="sl-price">{p.compareAt && <s>{money(p.compareAt)}</s>}{money(p.price)}</span>
       <div className="sl-action">
         {d.state === "upcoming" ? (
-          <button className="sl-btn ghost" aria-pressed={notified} onClick={() => { setNotified(!notified); if (!isWished(p.slug)) toggleWish(p.slug); showToast(notified ? "Reminder off" : `We'll flag ${p.name} at drop`); }}>
+          <button className="sl-btn ghost" aria-pressed={notified} onClick={() => { const next = !notified; setNotified(next); if (next !== isWished(p.slug)) toggleWish(p.slug); showToast(next ? `We'll flag ${p.name} at drop` : "Reminder off"); }}>
             {notified ? "ON THE LIST ✓" : "NOTIFY ME"}
           </button>
         ) : stock === 0 ? (
-          <button className="sl-btn ghost" onClick={() => { if (!isWished(p.slug)) toggleWish(p.slug); showToast(`${p.name} saved — restock watch on`); }}>RESTOCK WATCH</button>
+          <button className="sl-btn ghost" aria-pressed={watching} onClick={() => { const next = !watching; setWatching(next); if (next !== isWished(p.slug)) toggleWish(p.slug); showToast(next ? `${p.name} saved — restock watch on` : "Restock watch off"); }}>{watching ? "WATCHING ✓" : "RESTOCK WATCH"}</button>
         ) : (
           <button className={`sl-btn ${added ? "added" : ""}`} aria-live="polite" onClick={doAdd}>{added ? "IN CART ✓" : `ADD ${size} →`}</button>
         )}

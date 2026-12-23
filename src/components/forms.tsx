@@ -38,7 +38,7 @@ export function ContactForm({ store }: { store: Store }) {
     setErrors(er);
     const firstBad = Object.keys(er)[0];
     if (firstBad) { document.getElementById(firstBad === "message" ? "c-msg" : `c-${firstBad}`)?.focus(); return; }
-    setSent(true);
+    setSent(true); window.scrollTo({ top: 0 });
   };
   if (sent) return (
     <div className="confirm" style={{ padding: "3rem 1rem" }}>
