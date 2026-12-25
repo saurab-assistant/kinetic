@@ -1,97 +1,111 @@
 "use client";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 /* KINETIC motion engine: Lenis inertia + GSAP ScrollTrigger.
-   Springier than Aurelia (back.out overshoot, snappier Lenis) but
-   initial states are JS-only, so no-JS / reduced-motion = static page. */
+   Mounted once in the store layout and rebuilt on every route change.
+   - Hidden states are set by JS only, and only on elements still below the
+     fold, so no-JS renders complete and nothing on screen blinks out.
+   - The gate and gallery entrances are CSS keyframes (globals.css) so they
+     start at first paint instead of replaying after this chunk loads.
+   - prefers-reduced-motion: returns before loading anything. */
+
+const OVERLAYS = ".drawer,.drawer-overlay,.quick-choose,.sheet-overlay";
+
 export function FilmInit() {
+  const pathname = usePathname();
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let cleanup = () => {};
     let cancelled = false;
+    let cleanup = () => {};
     (async () => {
-      const [{ default: Lenis }, gsapMod, stMod] = await Promise.all([
-        import("lenis"),
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
+      const [{ default: Lenis }, { default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import("lenis"), import("gsap"), import("gsap/ScrollTrigger"),
       ]);
       if (cancelled) return;
-      const gsap = gsapMod.default;
-      const ScrollTrigger = stMod.ScrollTrigger;
       gsap.registerPlugin(ScrollTrigger);
 
-      const lenis = new Lenis({ duration: 1.05, smoothWheel: true });
+      const lenis = new Lenis({
+        duration: 0.95, smoothWheel: true, anchors: true,
+        prevent: (node: HTMLElement) => node.matches(OVERLAYS),
+      });
       lenis.on("scroll", ScrollTrigger.update);
       const tick = (time: number) => lenis.raf(time * 1000);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
 
-      const ctx = gsap.context(() => {
-        /* hero entrance — shoe lands with a spring, type punches in */
-        gsap.fromTo(".k-hero-img", { scale: 1.16, xPercent: 2.5 }, { scale: 1.03, xPercent: 0, duration: 1.9, ease: "expo.out" });
-        gsap.fromTo(".k-line > span", { yPercent: 118, rotate: 2.5 }, { yPercent: 0, rotate: 0, duration: 1.05, ease: "back.out(1.35)", stagger: 0.11, delay: 0.15 });
-        gsap.fromTo(".k-hero-fade", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.85, ease: "back.out(1.6)", stagger: 0.1, delay: 0.75 });
-
-        /* hero exit — shoe accelerates away, type lags */
-        gsap.to(".k-hero-img", {
-          scale: 1.14, xPercent: -3, ease: "none",
-          scrollTrigger: { trigger: ".k-hero", start: "top top", end: "bottom top", scrub: true },
-        });
-        gsap.to(".k-hero-copy", {
-          yPercent: -22, opacity: 0.1, ease: "none",
-          scrollTrigger: { trigger: ".k-hero", start: "top top", end: "bottom top", scrub: true },
-        });
-
-        /* manifesto words light up with scroll */
-        gsap.fromTo(".k-word", { opacity: 0.13 }, {
-          opacity: 1, ease: "none", stagger: 0.05,
-          scrollTrigger: { trigger: ".k-manifesto", start: "top 80%", end: "center 40%", scrub: true },
-        });
-
-        /* chapters: diagonal clip reveal + parallax + title spring */
-        document.querySelectorAll<HTMLElement>(".k-chapter").forEach((el) => {
-          const img = el.querySelector(".k-chapter-img");
-          gsap.fromTo(el, { clipPath: "inset(10% 4% 10% 4%)" }, {
-            clipPath: "inset(0% 0% 0% 0%)", ease: "none",
-            scrollTrigger: { trigger: el, start: "top bottom", end: "top 15%", scrub: true },
+      const ctx = gsap.context((self) => {
+        /* one-shot, batched, springy rise for anything not yet on screen */
+        const rise = (sel: string, from: gsap.TweenVars, to: gsap.TweenVars = {}) => {
+          const els = gsap.utils.toArray<HTMLElement>(sel)
+            .filter(el => el.getBoundingClientRect().top > window.innerHeight);
+          if (!els.length) return;
+          gsap.set(els, { opacity: 0, ...from });
+          ScrollTrigger.batch(els, {
+            start: "top 92%", once: true, interval: 0.06,
+            onEnter: batch => {
+              self.add(() => {
+                gsap.to(batch, {
+                  opacity: 1, x: 0, y: 0,
+                  duration: 0.7, ease: "back.out(1.5)", stagger: 0.07, overwrite: true,
+                  clearProps: "transform,opacity", ...to,
+                });
+              });
+            },
           });
-          if (img) gsap.fromTo(img, { scale: 1.2, yPercent: -4 }, {
-            scale: 1.04, yPercent: 4, ease: "none",
-            scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
-          });
-          const title = el.querySelector(".k-chapter-title");
-          if (title) gsap.fromTo(title, { y: 90, opacity: 0, rotate: 1.5 }, {
-            y: 0, opacity: 1, rotate: 0, duration: 0.95, ease: "back.out(1.4)",
-            scrollTrigger: { trigger: el, start: "top 55%" },
-          });
-        });
+        };
 
-        /* springy reveals */
-        document.querySelectorAll<HTMLElement>("[data-k-reveal]").forEach((el) => {
-          gsap.fromTo(el, { y: 64, opacity: 0 }, {
-            y: 0, opacity: 1, duration: 0.95, ease: "back.out(1.25)",
-            scrollTrigger: { trigger: el, start: "top 88%" },
-          });
-        });
+        rise(".sl-group", { x: -70 }, { duration: 0.6, ease: "back.out(1.8)" });
+        rise(".sl-row", { y: 46 });
+        rise(".sl-slip", { y: 60 }, { stagger: 0.09, ease: "back.out(1.7)" });
+        rise(".sl-lab-grid > div", { y: 54 }, { stagger: 0.1, ease: "back.out(1.9)" });
+        rise(".sl-quotes > figure", { y: 36 });
+        rise(".sl-news > *", { y: 40 });
+        rise(".card", { y: 44 });
 
-        /* pieces drift at alternating speeds */
-        document.querySelectorAll<HTMLElement>(".k-piece-img").forEach((el, i) => {
-          gsap.fromTo(el, { yPercent: i % 2 ? 5 : -3 }, {
-            yPercent: i % 2 ? -3 : 5, ease: "none",
-            scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
-          });
-        });
+        /* gate exit: shoe accelerates out ahead of the page, type lags behind */
+        if (document.querySelector(".sl-gate")) {
+          const exit = { trigger: ".sl-gate", start: "top top+=88", end: "bottom top", scrub: true };
+          gsap.fromTo(".sl-gate-media", { xPercent: 0, scale: 1 }, { xPercent: 9, scale: 1.08, ease: "none", scrollTrigger: { ...exit } });
+          gsap.fromTo(".sl-gate-title", { xPercent: 0 }, { xPercent: -7, ease: "none", scrollTrigger: { ...exit } });
+        }
 
-        /* closing line springs up */
-        gsap.fromTo(".k-closing-line > span", { yPercent: 118, rotate: 2 }, {
-          yPercent: 0, rotate: 0, duration: 1.0, ease: "back.out(1.4)", stagger: 0.12,
-          scrollTrigger: { trigger: ".k-closing", start: "top 68%" },
-        });
+        /* lab photograph drifts inside its oversized frame */
+        if (document.querySelector(".sl-lab-media")) {
+          gsap.fromTo(".sl-lab-media", { yPercent: -5 }, {
+            yPercent: 5, ease: "none",
+            scrollTrigger: { trigger: ".sl-lab-stage", start: "top bottom", end: "bottom top", scrub: true },
+          });
+        }
+
+        /* PDP: gallery eases back as the reader scrolls into the details */
+        if (document.querySelector(".gallery-main")) {
+          gsap.fromTo(".gallery-main", { scale: 1 }, {
+            scale: 0.965, ease: "none",
+            scrollTrigger: { trigger: ".gallery-main", start: "top top+=61", end: "bottom top", scrub: true },
+          });
+        }
       });
 
-      cleanup = () => { ctx.revert(); gsap.ticker.remove(tick); lenis.destroy(); };
+      /* Filters, menus and late fonts change page height; stale triggers could
+         leave content hidden, so re-measure whenever the body resizes. */
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => ScrollTrigger.refresh(), 120);
+      });
+      ro.observe(document.body);
+
+      cleanup = () => {
+        clearTimeout(timer);
+        ro.disconnect();
+        ctx.revert();
+        gsap.ticker.remove(tick);
+        gsap.ticker.lagSmoothing(500, 33);
+        lenis.destroy();
+      };
     })();
     return () => { cancelled = true; cleanup(); };
-  }, []);
+  }, [pathname]);
   return null;
 }

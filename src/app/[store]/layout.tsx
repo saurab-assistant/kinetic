@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getStore, stores } from "../../lib/stores";
 import { CartProvider } from "../../lib/cart";
 import { Header, Footer, CartDrawer, Toast } from "../../components/chrome";
+import { FilmInit } from "../../components/film";
 
 export function generateStaticParams() { return stores.map(s => ({ store: s.slug })); }
 
@@ -35,6 +36,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
         <Footer store={store} />
         <CartDrawer store={store} />
         <Toast />
+        <FilmInit />
       </div>
     </CartProvider>
   );

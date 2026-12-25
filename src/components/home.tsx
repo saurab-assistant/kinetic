@@ -1,13 +1,13 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Product, Store } from "../lib/types";
 import { useCart } from "../lib/cart";
 import { money } from "../lib/format";
 import { Newsletter } from "./forms";
 
-/* KINETIC — THE START LIST. No hero photo: the drop board IS the store. */
+/* KINETIC — THE START LIST. The gate sells the shoe, the drop board IS the store. */
 
 export const SIZES = ["US 7", "US 8", "US 9", "US 10", "US 11", "US 12", "US 13"];
 
@@ -57,7 +57,7 @@ export function SizeBar({ size, pick, compact = false }: { size: string; pick: (
   return (
     <div className={`sl-sizebar ${compact ? "compact" : ""}`} role="group" aria-label="Your size — filters every release">
       <span className="sl-sizebar-label">YOUR SIZE<em>US MEN'S</em></span>
-      <strong className="sl-sizebar-current" aria-live="polite">{size}</strong>
+      <strong className="sl-sizebar-current" aria-live="polite"><span key={size} className="sl-restate">{size}</span></strong>
       <div className="sl-sizebar-opts">
         {SIZES.map(z => (
           <button key={z} className={z === size ? "on" : ""} aria-pressed={z === size} onClick={() => pick(z)}>{z.replace("US ", "")}</button>
@@ -82,7 +82,7 @@ function Row({ store, p, i, size, now }: { store: Store; p: Product; i: number; 
     setAdded(true); setTimeout(() => setAdded(false), 1600);
   };
   return (
-    <article className={`sl-row ${stock === 0 && d.state !== "upcoming" ? "gone" : ""}`}>
+    <article className={`sl-row ${stock === 0 && d.state !== "upcoming" ? "gone" : ""}`} style={{ "--i": i } as CSSProperties}>
       <span className="sl-num">{pad(i + 1)}</span>
       <Link className="sl-thumb" href={`/${store.slug}/products/${p.slug}`} aria-label={p.name}>
         <Image src={p.images[0]} alt={p.name} fill sizes="180px" />
@@ -100,8 +100,8 @@ function Row({ store, p, i, size, now }: { store: Store; p: Product; i: number; 
       </div>
       <div className="sl-stock">
         <span className="sl-stock-top">{d.state === "upcoming" ? "FULL RANGE ON DROP" : `${left} / ${SIZES.length} SIZES LEFT`}</span>
-        <span className="sl-bar" aria-hidden="true"><i style={{ width: `${d.state === "upcoming" ? 0 : left / SIZES.length * 100}%` }} /></span>
-        <span className={`sl-stock-you ${stock === 0 ? "out" : stock <= 2 ? "low" : ""}`}>
+        <span className="sl-bar" aria-hidden="true"><i key={size} style={{ width: `${d.state === "upcoming" ? 0 : left / SIZES.length * 100}%` }} /></span>
+        <span key={size} className={`sl-stock-you sl-restate ${stock === 0 ? "out" : stock <= 2 ? "low" : ""}`}>
           {d.state === "upcoming" ? `${size} HELD FOR DROP` : stock === 0 ? `${size} SOLD OUT` : stock <= 2 ? `${size} — ONLY ${stock} LEFT` : `${size} AVAILABLE ✓`}
         </span>
       </div>
@@ -109,12 +109,12 @@ function Row({ store, p, i, size, now }: { store: Store; p: Product; i: number; 
       <div className="sl-action">
         {d.state === "upcoming" ? (
           <button className="sl-btn ghost" aria-pressed={notified} onClick={() => { const next = !notified; setNotified(next); if (next !== isWished(p.slug)) toggleWish(p.slug); showToast(next ? `We'll flag ${p.name} at drop` : "Reminder off"); }}>
-            {notified ? "ON THE LIST ✓" : "NOTIFY ME"}
+            <span key={size} className="sl-restate">{notified ? "ON THE LIST ✓" : "NOTIFY ME"}</span>
           </button>
         ) : stock === 0 ? (
-          <button className="sl-btn ghost" aria-pressed={watching} onClick={() => { const next = !watching; setWatching(next); if (next !== isWished(p.slug)) toggleWish(p.slug); showToast(next ? `${p.name} saved — restock watch on` : "Restock watch off"); }}>{watching ? "WATCHING ✓" : "RESTOCK WATCH"}</button>
+          <button className="sl-btn ghost" aria-pressed={watching} onClick={() => { const next = !watching; setWatching(next); if (next !== isWished(p.slug)) toggleWish(p.slug); showToast(next ? `${p.name} saved — restock watch on` : "Restock watch off"); }}><span key={size} className="sl-restate">{watching ? "WATCHING ✓" : "RESTOCK WATCH"}</span></button>
         ) : (
-          <button className={`sl-btn ${added ? "added" : ""}`} aria-live="polite" onClick={doAdd}>{added ? "IN CART ✓" : `ADD ${size} →`}</button>
+          <button className={`sl-btn ${added ? "added" : ""}`} aria-live="polite" onClick={doAdd}><span key={size} className="sl-restate">{added ? "IN CART ✓" : `ADD ${size} →`}</span></button>
         )}
       </div>
     </article>
@@ -129,18 +129,48 @@ export function StoreHome({ store }: { store: Store }) {
   const live = by("live"), upcoming = by("upcoming"), restock = by("restock");
   const terrainPicks = useMemo(() => terrain === "All" ? store.products.slice(0, 4)
     : store.products.filter(p => p.collection === terrain.toLowerCase()).slice(0, 4), [terrain, store.products]);
+  const first = live[0];
+  const liveInSize = live.filter(p => sizeStock(p.slug, size) > 0).length;
   const dateStr = new Date(now).toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" }).toUpperCase();
   return (
     <div className="sl">
-      <section className="sl-board wrap-wide">
-        <h1 className="sl-title">THE START LIST</h1>
+      <section className="sl-gate">
+        <div className="sl-gate-media" aria-hidden="true">
+          <div className="sl-gate-shoe">
+            <Image src="/img/hero.webp" alt="" fill priority sizes="(max-width:1120px) and (orientation:portrait) 190vw, 120vw" />
+          </div>
+        </div>
+        <div className="wrap-wide sl-gate-in">
+          <p className="sl-gate-meta">
+            <span suppressHydrationWarning>{dateStr}</span>
+            <span><i className="sl-dot" /> {live.length} LIVE</span>
+            <span>{upcoming.length} UPCOMING</span>
+            <span>{restock.length} RESTOCKED</span>
+          </p>
+          <h1 className="sl-gate-title"><span className="sl-gate-line">THE START</span>{" "}<span className="sl-gate-line volt">LIST</span></h1>
+          <div className="sl-gate-act">
+            {first && (
+              <Link className="sl-gate-chip" href={`/${store.slug}/products/${first.slug}`}>
+                <b>{first.name} · SIGNAL LIME</b><span>ENDS IN</span><strong suppressHydrationWarning>{countdown(DROPS[first.slug].offsetH, now)}</strong>
+              </Link>
+            )}
+            <div className="sl-gate-ctas">
+              <a className="sl-gate-cta" href="#board">SEE THE BOARD ↓</a>
+              <Link className="sl-gate-cta ghost" href={`/${store.slug}/shop`}>SHOP ALL SHOES</Link>
+            </div>
+            <p className="sl-gate-fit"><span key={size} className="sl-restate">{size}: IN STOCK ON {liveInSize} OF {live.length} LIVE DROPS</span></p>
+          </div>
+          <SizeBar size={size} pick={pick} />
+        </div>
+      </section>
+
+      <section className="sl-board wrap-wide" id="board" aria-label="Drop board">
         <div className="sl-meta">
           <span>SNEAKER DROPS — TIMED RELEASES / RESTOCKS</span>
           <span suppressHydrationWarning>{dateStr} · ALL TIMES LOCAL</span>
           <span><i className="sl-dot" /> {live.length} LIVE · {upcoming.length} UPCOMING · {restock.length} RESTOCKED</span>
           <span className="sl-meta-end">NO QUEUE JUMPING. FIRST COME, FIRST SERVED.</span>
         </div>
-        <SizeBar size={size} pick={pick} />
         <div className="sl-cols" aria-hidden="true"><span>#</span><span /><span>SNEAKER</span><span>STYLE CODE</span><span>COUNTDOWN / STATUS</span><span>SIZES REMAINING</span><span>PRICE</span><span>ACTION</span></div>
         <h2 className="sl-group live"><span>● LIVE NOW</span><em>GATES OPEN — ENDS SOON</em><b>{pad(live.length)} LIVE</b></h2>
         {live.map((p, i) => <Row key={p.slug} store={store} p={p} i={i} size={size} now={now} />)}
@@ -177,11 +207,14 @@ export function StoreHome({ store }: { store: Store }) {
       </section>
 
       <section className="sl-lab">
-        <div className="wrap-wide sl-lab-grid">
-          <div><strong>86%</strong><span>ENERGY RETURN — NITROGEN FLUXFOAM</span></div>
-          <div><strong>300 MI</strong><span>WEAR-TESTED BEFORE ANY MODEL LAUNCHES</span></div>
-          <div><strong>45 DAYS</strong><span>RUN IN THEM. RETURN THEM WORN IF WRONG</span></div>
-          <div><strong>$0.24</strong><span>DAILY MILE COST-PER-MILE, PUBLISHED</span></div>
+        <div className="sl-lab-stage">
+          <div className="sl-lab-media" aria-hidden="true"><Image src="/img/lab.webp" alt="" fill sizes="(max-width:900px) 180vw, 100vw" /></div>
+          <div className="wrap-wide sl-lab-grid">
+            <div><strong>86%</strong><span>ENERGY RETURN — NITROGEN FLUXFOAM</span></div>
+            <div><strong>300 MI</strong><span>WEAR-TESTED BEFORE ANY MODEL LAUNCHES</span></div>
+            <div><strong>45 DAYS</strong><span>RUN IN THEM. RETURN THEM WORN IF WRONG</span></div>
+            <div><strong>$0.24</strong><span>DAILY MILE COST-PER-MILE, PUBLISHED</span></div>
+          </div>
         </div>
         <div className="wrap-wide sl-quotes">
           {store.testimonials.map(t => (
